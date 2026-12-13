@@ -1,0 +1,31 @@
+{
+  "name": "web-escpos-printer",
+  "version": "1.0.0",
+  "description": "Print kitchen tickets and receipts from a phone browser to cheap Bluetooth/USB ESC/POS thermal printers. No driver, no app, no POS.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc && node scripts/copy-to-docs.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["escpos", "esc-pos", "thermal-printer", "receipt-printer", "kitchen-printer", "web-bluetooth", "webusb", "rawbt", "pos", "pwa", "restaurant"],
+  "repository": { "type": "git", "url": "git+https://github.com/DeusAcc/web-escpos-printer.git" },
+  "homepage": "https://deusacc.github.io/web-escpos-printer/",
+  "bugs": "https://github.com/DeusAcc/web-escpos-printer/issues",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

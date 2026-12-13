@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Print kitchen tickets from a phone browser to a Bluetooth or USB thermal printer — web-escpos-printer demo</title>
+<meta name="description" content="Live demo: print an ESC/POS kitchen ticket from Chrome on Android to a cheap 58/80 mm Bluetooth or USB thermal printer. No driver, no app, no POS. Web Bluetooth, WebUSB and RawBT.">
+<meta name="theme-color" content="#1d1b18">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='3' width='18' height='26' rx='2' fill='%23fff' stroke='%231d1b18' stroke-width='2'/%3E%3Cpath d='M11 10h10M11 15h10M11 20h6' stroke='%231d1b18' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f4f0; --card: #fff; --ink: #1d1b18; --muted: #6b665e; --line: #e3dfd7;
+    --accent: #1d1b18; --ok: #1f7a4d; --warn: #9a5b00; --err: #b3261e; --paper: #fffdf8;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.45; -webkit-text-size-adjust: 100%; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  header .repo { font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-decoration: none; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 10px 0 8px; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  .notice { border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 14px; display: none; }
+  .notice.show { display: block; }
+  .notice.warn { background: #fff4e0; color: #5c3b00; border: 1px solid #f0d6a8; }
+  .notice.err { background: #fdecea; color: #6b1a14; border: 1px solid #f3c3be; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { justify-self: start; display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { padding: 9px 12px; font-size: 14px; cursor: pointer; user-select: none; }
+  .seg input:checked + label { background: var(--ink); color: #fff; }
+  .seg input:focus-visible + label { outline: 2px solid #4a7dff; outline-offset: -2px; }
+  .field { display: grid; gap: 6px; margin-bottom: 12px; }
+  .field > span { font-size: 13px; color: var(--muted); }
+  .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
+  button { font: inherit; font-weight: 600; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
+    padding: 13px 16px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+  button.secondary { background: #fff; color: var(--ink); }
+  button.link { background: none; border: 0; color: var(--muted); padding: 8px 0; min-height: 0; text-decoration: underline; font-weight: 500; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .stack { display: grid; gap: 8px; }
+  @media (min-width: 560px) { .stack.three { grid-template-columns: repeat(3, 1fr); } .stack.two { grid-template-columns: 1fr 1fr; } }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c4ba; flex: none; }
+  .dot.connected { background: var(--ok); } .dot.connecting, .dot.lost { background: var(--warn); }
+  .ask { display: none; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg); }
+  .ask.show { display: block; }
+  .ask p { margin: 0 0 10px; font-size: 14px; }
+  .msg { min-height: 20px; font-size: 14px; margin: 10px 0 0; }
+  .msg.err { color: var(--err); } .msg.ok { color: var(--ok); }
+  .paper-wrap { display: flex; padding: 8px 0 4px; overflow-x: auto; }
+  .paper-wrap .paper { margin: 0 auto; }
+  .paper { background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.06); padding: 14px 10px 22px;
+    font: 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; color: #111;
+    -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x; }
+  .paper div { min-height: 1.35em; }
+  .paper .b { font-weight: 700; }
+  .paper .tall { line-height: 2.7em; transform: scaleY(1.9); }
+  .paper .wide { font-size: 2em; line-height: 1.25; }
+  .paper .c { text-align: center; } .paper .r { text-align: right; }
+  textarea { width: 100%; min-height: 96px; font: 14px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  pre.code { background: #1d1b18; color: #f1ede6; border-radius: 12px; padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; margin: 0; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  details[open] summary { margin-bottom: 12px; }
+  footer { font-size: 13px; color: var(--muted); margin-top: 28px; display: grid; gap: 6px; }
+  footer a, .card a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="repo" href="https://github.com/DeusAcc/web-escpos-printer">github.com/DeusAcc/web-escpos-printer</a>
+    <h1>Print kitchen tickets from your phone</h1>
+    <p class="lead">Open this page in Chrome on Android, connect a cheap 58 or 80&nbsp;mm ESC/POS thermal printer over Bluetooth or USB, and print. No driver, no app, no POS.</p>
+  </header>
+
+  <div id="platform" class="notice warn" role="status"></div>
+
+  <section class="card" aria-labelledby="h-printer">
+    <h2 id="h-printer">1. Printer</h2>
+    <div class="field">
+      <span>Paper width</span>
+      <div class="seg" role="radiogroup" aria-label="Paper width">
+        <input type="radio" name="cols" id="c32" value="32" checked><label for="c32">58 mm · 32 col</label>
+        <input type="radio" name="cols" id="c48" value="48"><label for="c48">80 mm · 48 col</label>
+      </div>
+    </div>
+    <div class="field">
+      <span>Characters</span>
+      <div class="seg" role="radiogroup" aria-label="Character encoding">
+        <input type="radio" name="enc" id="eascii" value="ascii" checked><label for="eascii">Safe (no accents)</label>
+        <input type="radio" name="enc" id="ecp850" value="cp850"><label for="ecp850">Accents (CP850)</label>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="cut"> Cut paper at the end (printers with a cutter)</label>
+  </section>
+
+  <section class="card" aria-labelledby="h-connect">
+    <h2 id="h-connect">2. Connect</h2>
+    <div class="status"><span class="dot" id="dot"></span><span id="status">Not connected</span></div>
+    <div class="stack three">
+      <button id="ble">Connect Bluetooth printer</button>
+      <button id="usb" class="secondary">Connect USB printer</button>
+      <button id="rawbt" class="secondary">Print via RawBT</button>
+    </div>
+    <button id="reconnect" class="secondary" hidden style="margin-top:8px;width:100%">Reconnect printer</button>
+    <p class="hint">Bluetooth = BLE printers (most cheap “BT Printer” models). USB = phone with an OTG cable, or a computer.
+      RawBT = Bluetooth Classic printers that do not appear in the Bluetooth list; needs the
+      <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" rel="noopener">RawBT</a> Android app, one tap per print.</p>
+    <button id="disconnect" class="link" hidden>Disconnect</button>
+  </section>
+
+  <section class="card" aria-labelledby="h-print">
+    <h2 id="h-print">3. Print</h2>
+    <div class="stack two">
+      <button id="print-ticket" disabled>Print sample ticket</button>
+      <button id="print-test" class="secondary" disabled>Print accent test</button>
+    </div>
+    <div class="ask" id="ask">
+      <p>Did the last line print as <strong>àéèñçüãõß ÀÉÑ</strong>?</p>
+      <div class="row">
+        <button id="yes">Yes, use accents</button>
+        <button id="no" class="secondary">No, keep it safe</button>
+      </div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="paper-wrap"><div class="paper" id="preview" aria-label="Ticket preview"></div></div>
+    <p class="hint" style="text-align:center">Preview of the bytes that will be sent.</p>
+  </section>
+
+  <details class="card">
+    <summary>Print your own text</summary>
+    <textarea id="own" spellcheck="false">Thank you for your visit!
+Wi-Fi: Trattoria-Guest
+Password: pizza2026</textarea>
+    <div class="row" style="margin-top:8px"><button id="print-own" disabled>Print text</button></div>
+  </details>
+
+  <details class="card">
+    <summary>Use it in your web app</summary>
+<pre class="code">npm install github:DeusAcc/web-escpos-printer
+
+import { getBluetooth, requestBlePrinter, ticketToEscPos } from "web-escpos-printer";
+
+// inside a click handler (Chrome needs a user gesture)
+const printer = await requestBlePrinter(getBluetooth());
+await printer.print(ticketToEscPos({
+  title: "Kitchen",
+  table: "Table 12",
+  time: "20:15",
+  items: [{ qty: 2, name: "Margherita", notes: "well done" }],
+}, { columns: 32 }));</pre>
+    <p class="hint">Or copy <code>dist/</code> from the repository: ES modules, zero dependencies.</p>
+  </details>
+
+  <footer>
+    <span>MIT licensed · <a href="https://github.com/DeusAcc/web-escpos-printer">source and docs on GitHub</a></span>
+    <span>Need the full workflow (waiters’ phones → kitchen tickets, free)? <a href="https://graziechef.com/kitchen-printer?utm_source=github&amp;utm_medium=oss&amp;utm_campaign=web-escpos-printer">GrazieChef</a></span>
+  </footer>
+</main>
+
+<script type="module">
+import {
+  ACCENT_TEST_LINE, detectPlatform, getBluetooth, getUsb, previewEscPos, rawbtUrl,
+  reconnectBlePrinter, requestBlePrinter, requestUsbPrinter, textToEscPos, ticketToEscPos,
+} from "./lib/index.js";
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: () => { try { return JSON.parse(localStorage.getItem("web-escpos-printer") || "{}"); } catch { return {}; } },
+  set: (v) => { try { localStorage.setItem("web-escpos-printer", JSON.stringify({ ...store.get(), ...v })); } catch {} },
+};
+
+const platform = detectPlatform();
+const bt = getBluetooth();
+const usb = getUsb();
+let printer = null;        // BlePrinter | UsbPrinter
+let via = null;            // "ble" | "usb" | "rawbt"
+let wakeLock = null;
+
+// ---- settings ----
+const saved = store.get();
+if (saved.cols) $("c" + saved.cols).checked = true;
+if (saved.enc) $("e" + saved.enc).checked = true;
+if (saved.cut) $("cut").checked = true;
+const options = () => ({
+  columns: Number(document.querySelector("input[name=cols]:checked").value),
+  encoding: document.querySelector("input[name=enc]:checked").value,
+  cut: $("cut").checked,
+});
+document.querySelectorAll("input[name=cols], input[name=enc], #cut").forEach((el) =>
+  el.addEventListener("change", () => { const o = options(); store.set({ cols: o.columns, enc: o.encoding, cut: o.cut }); renderPreview(); }));
+
+// ---- tickets ----
+const hhmm = () => new Date().toTimeString().slice(0, 5);
+const sampleTicket = () => ({
+  title: "Kitchen",
+  table: "Table 12",
+  time: hhmm(),
+  by: "Waiter: Sam",
+  items: [
+    { qty: 2, name: "Margherita pizza", modifiers: ["extra basil"], notes: "well done", course: 1 },
+    { qty: 1, name: "Spaghetti carbonara with guanciale and pecorino romano", course: 1 },
+    { qty: 1, name: "Tiramisù", course: 2 },
+  ],
+});
+// The test print always uses CP850 for the last line: if it reads correctly, the printer supports accents.
+const testBytes = () => {
+  const t = sampleTicket();
+  return ticketToEscPos({ ...t, banner: "TEST PRINT", footer: ["4 items", ACCENT_TEST_LINE] }, { ...options(), encoding: "cp850" });
+};
+const ticketBytes = () => ticketToEscPos(sampleTicket(), options());
+
+let lastPreview = "ticket";
+function renderPreview(kind = lastPreview, bytes) {
+  lastPreview = kind;
+  const b = bytes ?? (kind === "test" ? testBytes() : kind === "own" ? textToEscPos($("own").value, options()) : ticketBytes());
+  const box = $("preview");
+  // Fit the paper to the screen: 48 columns at 13px do not fit a phone.
+  const cols = options().columns;
+  const fit = (box.parentElement.clientWidth - 22) / (cols * 0.602);
+  box.style.fontSize = `${Math.max(7, Math.min(13, fit)).toFixed(2)}px`;
+  box.style.width = `calc(${cols}ch + 20px)`;
+  box.replaceChildren(...previewEscPos(b).map((l) => {
+    const d = document.createElement("div");
+    d.textContent = l.text;
+    d.className = [l.bold && "b", l.wide ? "wide" : l.tall && "tall", l.align === "center" && "c", l.align === "right" && "r"].filter(Boolean).join(" ");
+    return d;
+  }));
+}
+
+// ---- state ----
+function setStatus(state, name) {
+  const labels = { off: "Not connected", connecting: "Connecting…", connected: `Connected: ${name}`, lost: `${name}: connection lost, reconnecting…` };
+  $("dot").className = "dot " + state;
+  $("status").textContent = via === "rawbt" ? "Printing through the RawBT app" : labels[state] ?? state;
+  const ready = (printer && state === "connected") || via === "rawbt";
+  for (const id of ["print-ticket", "print-test", "print-own"]) $(id).disabled = !ready;
+  $("disconnect").hidden = !printer;
+}
+function say(text, kind = "") { $("msg").textContent = text; $("msg").className = "msg " + kind; }
+
+async function keepAwake() {
+  try { if (navigator.wakeLock && document.visibilityState === "visible") wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (printer) keepAwake(); });
+
+function adopt(p) {
+  printer?.close();
+  printer = p;
+  via = p.kind;
+  $("reconnect").hidden = true;
+  if (p.kind === "ble") store.set({ bleId: p.device.id, bleName: p.name });
+  setStatus("connected", p.name);
+  keepAwake();
+}
+
+async function send(bytes, label) {
+  say("");
+  if (via === "rawbt") { location.href = rawbtUrl(bytes); say(`${label} sent to RawBT.`, "ok"); return; }
+  if (!printer) return;
+  try {
+    await printer.print(bytes);
+    say(`${label} printed on ${printer.name}.`, "ok");
+  } catch (e) { say(e.message, "err"); }
+}
+
+// ---- platform notice ----
+const notice = $("platform");
+if (platform === "ios") {
+  notice.innerHTML = "<strong>iPhone and iPad cannot do this.</strong> Safari (and every iOS browser, all WebKit) has no Web Bluetooth and no WebUSB. Use an Android phone or tablet with Chrome, or Chrome on a computer.";
+  notice.classList.add("show");
+} else if (!window.isSecureContext) {
+  notice.textContent = "This page must be served over HTTPS (or localhost) for Bluetooth and USB to work.";
+  notice.classList.add("show", "err");
+} else if (!bt && !usb) {
+  notice.textContent = platform === "android"
+    ? "This browser has no Web Bluetooth or WebUSB (in-app browsers and Firefox do not). Open the page in Chrome, or use “Print via RawBT”."
+    : "This browser has no Web Bluetooth or WebUSB. Use Chrome or Edge.";
+  notice.classList.add("show");
+} else if (!bt) {
+  notice.textContent = "This browser has no Web Bluetooth (Firefox, Safari and in-app browsers lack it): open the page in Chrome or Edge for Bluetooth printers.";
+  notice.classList.add("show");
+}
+if (!bt) $("ble").disabled = true;
+if (!usb) $("usb").disabled = true;
+if (platform !== "android") { $("rawbt").disabled = true; $("rawbt").title = "RawBT is an Android app"; }
+
+// ---- connect ----
+const onState = (s) => setStatus(s, printer?.name ?? "printer");
+const quiet = (e) => e.name === "NotFoundError"; // picker closed without choosing
+
+$("ble").addEventListener("click", async () => {
+  say(""); setStatus("connecting");
+  try { adopt(await requestBlePrinter(bt, { onState })); }
+  catch (e) { setStatus(printer?.state ?? "off", printer?.name); if (!quiet(e)) say(e.message, "err"); }
+});
+$("usb").addEventListener("click", async () => {
+  say(""); setStatus("connecting");
+  try { adopt(await requestUsbPrinter(usb)); }
+  catch (e) {
+    setStatus(printer?.state ?? "off", printer?.name);
+    if (!quiet(e)) say(e.name === "SecurityError" || /claim|Access denied/i.test(e.message)
+      ? `${e.message} — the operating system's printer driver owns this device (common on Windows).` : e.message, "err");
+  }
+});
+$("rawbt").addEventListener("click", () => {
+  printer?.close(); printer = null; via = "rawbt";
+  setStatus("off");
+  send(ticketBytes(), "Sample ticket");
+});
+$("reconnect").addEventListener("click", () => $("ble").click());
+$("disconnect").addEventListener("click", () => { printer?.close(); printer = null; via = null; store.set({ bleId: null }); setStatus("off"); say(""); });
+
+// ---- print ----
+$("print-ticket").addEventListener("click", () => { renderPreview("ticket"); send(ticketBytes(), "Sample ticket"); });
+$("print-test").addEventListener("click", () => {
+  renderPreview("test");
+  send(testBytes(), "Accent test");
+  $("ask").classList.add("show");
+});
+$("yes").addEventListener("click", () => { $("ecp850").checked = true; $("ecp850").dispatchEvent(new Event("change")); $("ask").classList.remove("show"); say("Accents on: tickets now use CP850.", "ok"); });
+$("no").addEventListener("click", () => { $("eascii").checked = true; $("eascii").dispatchEvent(new Event("change")); $("ask").classList.remove("show"); say("Keeping safe ASCII: accents are dropped (è → e), nothing becomes unreadable.", "ok"); });
+$("print-own").addEventListener("click", () => { const b = textToEscPos($("own").value, options()); renderPreview("own", b); send(b, "Text"); });
+$("own").addEventListener("input", () => renderPreview("own"));
+
+// ---- after a reload: getDevices() works only behind a Chrome flag today, otherwise one tap reconnects ----
+setStatus("off");
+renderPreview("ticket");
+addEventListener("resize", () => renderPreview());
+if (bt && saved.bleId) {
+  reconnectBlePrinter(bt, saved.bleId, { onState }).then((p) => {
+    if (p) adopt(p);
+    else { $("reconnect").hidden = false; $("reconnect").textContent = `Reconnect ${saved.bleName || "printer"}`; }
+  });
+}
+</script>
+</body>
+</html>
