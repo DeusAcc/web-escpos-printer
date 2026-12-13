@@ -168,7 +168,7 @@ npm run build     # tsc → dist/, copied to docs/lib/ for the GitHub Pages demo
 
 ## Used in production by GrazieChef
 
-This code is extracted from [GrazieChef](https://graziechef.com/kitchen-printer?utm_source=github&utm_medium=oss&utm_campaign=web-escpos-printer), a free restaurant ordering app where waiters take orders on their phones and the kitchen phone prints the tickets on a thermal printer.
+This code is extracted from [GrazieChef](https://graziechef.com/kitchen-printer?src=rt-oss-github&utm_source=github&utm_medium=oss&utm_campaign=web-escpos-printer), a free restaurant ordering app where waiters take orders on their phones and the kitchen phone prints the tickets on a thermal printer.
 
 ## License
 
